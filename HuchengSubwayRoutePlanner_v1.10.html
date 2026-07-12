@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>湖城地铁路线规划</title>
+    <style>
+        body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
+        h2 { text-align: center; color: #333; margin-bottom: 20px; font-size: 20px; }
+        
+        .input-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .input-row { display: flex; gap: 10px; align-items: center; position: relative; }
+        .input-row label { width: 50px; font-weight: bold; font-size: 14px; flex-shrink: 0;}
+        .input-row input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 15px; }
+        .action-btn-group { display: flex; gap: 6px; }
+        .swap-btn { background: #e9ecef; border: 1px solid #ddd; border-radius: 4px; padding: 5px 12px; cursor: pointer; font-size: 18px; transition: 0.2s;}
+        .swap-btn:hover { background: #dee2e6; }
+        .add-btn { background: #e9ecef; border: 1px solid #ddd; border-radius: 4px; padding: 5px 12px; cursor: pointer; font-size: 20px; font-weight: bold; transition: 0.2s;}
+        .add-btn:hover { background: #dee2e6; }
+        .del-btn { background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 4px; padding: 5px 10px; color: #721c24; font-weight: bold; cursor: pointer; transition: 0.2s;}
+        .del-btn:hover { background: #f1b0b7; }
+        
+        .dropdown-trigger {
+            background: #e9ecef;
+            border: 1px solid #ddd;
+            border-radius: 0 4px 4px 0;
+            padding: 0 10px;
+            cursor: pointer;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            border-left: none;
+            margin-left: -6px;
+            transition: 0.2s;
+        }
+        .dropdown-trigger:hover { background: #dee2e6; }
+        
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 999;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        .dropdown-menu.active { display: flex; flex-direction: row; height: 420px; }
+        
+        .line-list { width: 40%; border-right: 1px solid #eee; overflow-y: auto; padding: 5px 0; background: #fafafa; }
+        .line-item { padding: 8px 10px; cursor: pointer; transition: 0.2s; border-bottom: 1px solid #f5f5f5; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+        .line-item:hover { background: #e9ecef; }
+        .line-item.active { background: #e9ecef; }
+        
+        .station-panel { width: 60%; display: flex; flex-direction: column; overflow: hidden; }
+        .search-box { padding: 8px; border-bottom: 1px solid #eee; display: flex; align-items: center; }
+        .search-box input { width: 100%; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+        .line-info { padding: 8px 10px; background: #f8f9fa; font-size: 12px; color: #555; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+        .line-info span { display: inline-block; margin-right: 10px; }
+        
+        .station-list { flex: 1; overflow-y: auto; padding: 5px 0; }
+        .station-item { padding: 6px 10px; cursor: pointer; font-size: 14px; transition: 0.2s; border-bottom: 1px solid #f9f9f9; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .station-item:hover { background: #e9ecef; }
+        
+        .station-list-split { flex: 1; display: flex; flex-direction: row; overflow: hidden; }
+        .split-column { flex: 1; overflow-y: auto; border-right: 1px solid #eee; }
+        .split-column:last-child { border-right: none; }
+        .split-header { font-size: 12px; font-weight: bold; padding: 6px 10px; background: #f1f3f5; position: sticky; top: 0; z-index: 1; }
+        .split-column .station-item { padding-left: 12px; border-bottom: none; display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; }
+        .split-column .station-item:hover { background: #e9ecef; }
+        
+        .badge-line {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            padding: 3px 4px;
+            margin: 1px;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .badge-line.circle {
+            border-radius: 50%;
+            min-width: 20px;
+            min-height: 20px;
+            font-size: 11px;
+        }
+        .badge-line.oval {
+            border-radius: 50%;
+            min-height: 20px;
+            font-size: 11px;
+            padding: 3px 12px;
+        }
+        .station-list-split .badge-line {
+            padding: 1px 4px !important;
+            font-size: 8px !important;
+            min-width: auto !important;
+            min-height: auto !important;
+            border-radius: 4px !important;
+            margin: 0 1px;
+        }
+        .station-list-split .badge-line.circle,
+        .station-list-split .badge-line.oval {
+            border-radius: 4px !important;
+            padding: 1px 4px !important;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        button.primary {
+            flex: 1;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button.primary:hover { background-color: #0056b3; }
+        
+        button.btn-clear {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            padding: 0 18px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+        button.btn-clear:hover { background-color: #c82333; }
+
+        .result { margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; border-left: 5px solid #007bff; display: none; flex-direction: column; gap: 15px; }
+        .result h3 { margin-top: 0; color: #007bff; font-size: 18px; }
+        
+        .plan-card { border: 1px solid #e9ecef; border-radius: 8px; padding: 12px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .plan-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px dashed #eee; padding-bottom: 6px; }
+        .plan-title { font-weight: bold; color: #007bff; font-size: 16px; }
+        .plan-tag { font-size: 11px; background: #f1f3f5; color: #555; padding: 2px 8px; border-radius: 4px; }
+
+        .step { padding: 6px 0; border-bottom: 1px dashed #eee; display: flex; flex-direction: column; gap: 3px; }
+        .step:last-child { border-bottom: none; }
+        .step-line1 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 2px; font-size: 15px; }
+        .prefix { font-weight: 500; color: #333; margin-right: 2px;}
+        .direction { font-size: 12px; color: #666; margin-left: 4px; font-weight: 400; background: #f1f3f5; padding: 0 6px; border-radius: 4px; }
+        .step-line2 { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #555; padding-left: 2px; }
+        .station-count { color: #333; font-weight: bold; }
+        .segment-nodes { color: #666; }
+
+        .line-group { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; }
+        .line-badge { display: inline-block; padding: 2px 6px; border-radius: 6px; font-weight: 700; font-size: 14px; line-height: 1.2; text-align: center; }
+        .line-sub { font-size: 10px; font-weight: 500; margin-top: 1px; letter-spacing: -0.3px; }
+
+        .stats-row { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eee; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #555; }
+        .stats-line { display: flex; justify-content: space-between; }
+        .stat-value { color: #d9534f; font-weight: bold; }
+
+        .error { color: #dc3545; margin-top: 15px; display: none; padding: 10px; background: #f8d7da; border-radius: 4px; }
+        .path-row { margin-top: 15px; padding: 6px; background: #f8f9fa; border-radius: 4px; font-size: 13px; color: #495057; word-break: break-all; }
+        
+        .app-version {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>湖城地铁路线规划</h2>
+
+    <div class="input-group">
+        <div class="input-row">
+            <label>起点站</label>
+            <input type="text" id="station0" placeholder="小凤路">
+            <div class="dropdown-trigger" onclick="openSelector('station0')">▼</div>
+            <button class="swap-btn" onclick="swapStations()">⇄</button>
+        </div>
+        <div id="waypointsContainer"></div>
+        <div class="input-row">
+            <label>终点站</label>
+            <input type="text" id="stationEnd" placeholder="礼山南">
+            <div class="dropdown-trigger" onclick="openSelector('stationEnd')">▼</div>
+            <button class="add-btn" onclick="addWaypoint()">+</button>
+        </div>
+    </div>
+    
+    <div class="button-group">
+        <button class="primary" onclick="planRoute()">🚀 一键规划路线</button>
+        <button class="btn-clear" onclick="clearAll()">清除</button>
+    </div>
+
+    <div id="errorMsg" class="error"></div>
+    <div id="resultContainer" class="result"></div>
+    <div class="app-version">版本 v1.10</div>
+</div>
+
+<script>
+    // ==========================================
+    // === 版本控制 ===
+    // ==========================================
+    const APP_VERSION = '1.10';
+
+    // === 线路颜色映射表 ===
+    const lineColors = {
+        '1号线': '#dc143c', '传南线': '#dc350e',
+        '2号线': '#00009c',
+        '3号线': '#ffff00',
+        '4号线': '#238e68',
+        '5号线': '#a5217f',
+        '6号线': '#d98720',
+        '7号线': '#66ccff', '横州线': '#66ccff',
+        '8号线': '#215e21',
+        '9号线': '#add8e6',
+        '10号线 东段': '#0092bc', '10号线 西段': '#0092bc',
+        '11号线': '#ffc9b0',
+        '12号线': '#f38000',
+        '13号线': '#8c08bb',
+        '14号线': '#f40a86',
+        '15号线': '#c9cbf9',
+        '16号线': '#aaffff', '16号线支线': '#aaffff',
+        '17号线': '#5b88ad',
+        '19号线': '#4f4812',
+        '20号线': '#8b7500',
+        '21号线': '#b7c42c',
+        '23号线': '#ede435',
+        '25号线': '#df7358',
+        '26号线': '#f3a709',
+        '村庄线': '#ffff90',
+        '千湖线': '#dbc100',
+        '望山线': '#df7ae5',
+        '果园线': '#9c4f01',
+        '观樱线': '#fdc1ed',
+        '雪江线': '#d3fdd0', '雪江线支线': '#d3fdd0',
+        '伊予线': '#a487b7',
+        '机场线': '#a49abd'
+    };
+
+    const fastLines = ['17号线', '20号线', '21号线', '23号线', '25号线', '村庄线', '千湖线', '机场线'];
+    const highSpeedCityLines = ['14号线']; 
+    
+    // === 全量数据 ===
+    const rawLineData = {
+        '1号线': { type: 'normal', edges: [ ['小凤路','北村庄',170,156], ['北村庄','九道弯',196,203], ['九道弯','王哥广场',86,70], ['王哥广场','湖北',93,95], ['湖北','湖南',52,50], ['湖南','两棵树',90,106], ['两棵树','南村庄',71,66], ['南村庄','水井南',109,96], ['水井南','礼山',123,130], ['礼山','礼山南',87,89], ['礼山南','九九大街',127,127] ] },
+        '传南线': { type: 'normal', edges: [ ['九九大街','超强塔',76,76], ['超强塔','鱼市口',76,72], ['鱼市口','菜园路',101,108], ['菜园路','油田镇景区',110,111], ['油田镇景区','南郊农场',134,134], ['南郊农场','长房',148,148], ['长房','仙苑',257,257], ['仙苑','桃源风景区',154,154] ] },
+        '2号线': { type: 'loop', edges: [ ['鹦鹉林','水井南',135,132], ['水井南','首龙庄',142,163], ['首龙庄','湖城东站',232,207], ['湖城东站','黄紫大道',114,114], ['黄紫大道','七步桥东',113,107], ['七步桥东','善水门',127,133], ['善水门','和礼门',101,90], ['和礼门','爱心湖',87,88], ['爱心湖','蓝莓园',181,170], ['蓝莓园','小凤路东口',154,156], ['小凤路东口','北村庄',91,80], ['北村庄','九弯路',181,185], ['九弯路','王哥广场西',77,82], ['王哥广场西','中央公园',95,92], ['中央公园','赵村',70,67], ['赵村','星辰路',92,93], ['星辰路','鹦鹉林',95,90] ] },
+        '3号线': { type: 'normal', edges: [ ['红塔村','郁文路',357,364], ['郁文路','忧乐浜',373,367], ['忧乐浜','燕村',181,181], ['燕村','外原西',325,332], ['外原西','徐庄',335,335], ['徐庄','残乡',500,494], ['残乡','陈庄南路',236,252], ['陈庄南路','曹公庙',196,187], ['曹公庙','西村庄',340,354], ['西村庄','天和大道',334,275], ['天和大道','九弯路',141,141], ['九弯路','九道弯',62,53], ['九道弯','岩北',150,156], ['岩北','马河',115,109], ['马河','善水门',81,81], ['善水门','和平医院',144,144], ['和平医院','米团镇',116,116], ['米团镇','侧湖南',275,275], ['侧湖南','天依路',117,117], ['天依路','河沿',153,151], ['河沿','柔然',138,142] ] },
+        '4号线': { type: 'normal', edges: [ ['上神树','旷野路',183,177], ['旷野路','侧湖',147,143], ['侧湖','侧湖南',113,121], ['侧湖南','东村庄',57,55], ['东村庄','李家庄',486,503], ['李家庄','七步桥东',74,74], ['七步桥东','七步桥',82,77], ['七步桥','岩南',77,77], ['岩南','幸福路',62,66], ['幸福路','湖北',62,61], ['湖北','中央公园',59,58], ['中央公园','市政大楼',94,92], ['市政大楼','湖城游乐园',51,56], ['湖城游乐园','湖城西站',97,98], ['湖城西站','流火观',87,87], ['流火观','城市公园',97,97], ['城市公园','动物园',193,170], ['动物园','鹊河',108,108], ['鹊河','鸳鸯桥',109,109], ['鸳鸯桥','星汉',128,128], ['星汉','蔡村',133,133], ['蔡村','蔡村南',115,115], ['蔡村南','野泊',144,144], ['野泊','仙苑',92,139], ['仙苑','桃源风景区',154,154] ] },
+        '5号线': { type: 'normal', edges: [ ['首龙庄','湖城大学',153,172], ['湖城大学','湖城站',79,79], ['湖城站','庆典园',86,86], ['庆典园','岩南',70,70], ['岩南','岩北',67,67], ['岩北','周家泉',166,165], ['周家泉','芒果场',124,124], ['芒果场','蓝莓园',102,103], ['蓝莓园','二道河',108,107], ['二道河','四喜台',183,183], ['四喜台','平安山南',110,110], ['平安山南','平安山北',133,133], ['平安山北','仿微',224,224], ['仿微','坊巷村',160,160], ['坊巷村','海子',178,178], ['海子','北界',168,168], ['北界','宗晨苑南',186,186], ['宗晨苑南','宗晨苑',292,292], ['宗晨苑','宗晨苑北',250,250] ] },
+        '6号线': { type: 'normal', edges: [ ['爱心湖','芒果场',96,96], ['芒果场','市民中心',139,115], ['市民中心','九道弯',140,164], ['九道弯','王哥广场',106,85], ['王哥广场','王哥广场西',104,116], ['王哥广场西','相永昌',110,105], ['相永昌','湖城游乐园',118,93], ['湖城游乐园','决斗古城',153,155], ['决斗古城','春水寺东',119,118], ['春水寺东','张家店',90,90] ] },
+        '7号线': { type: 'normal', edges: [ ['春水','决斗古城',113,113], ['决斗古城','星辰路',98,98], ['星辰路','两棵树',79,79], ['两棵树','湖城站',118,117], ['湖城站','湖城博物馆',77,77], ['湖城博物馆','黄紫大道',92,92], ['黄紫大道','试验场',132,132], ['试验场','湖城冶炼厂',157,158], ['湖城冶炼厂','东新路',118,118], ['东新路','锦绣宫',129,129], ['锦绣宫','飞鸟河',156,156], ['飞鸟河','公主井',120,120], ['公主井','柔然',156,156], ['柔然','六川',112,112], ['六川','展港',91,91] ] },
+        '横州线': { type: 'normal', edges: [ ['展港','隰洼',116,122], ['隰洼','吕家埝',189,189], ['吕家埝','横州开发区',311,312], ['横州开发区','余家祠',341,363], ['余家祠','横园',210,204], ['横园','宫家垵路',237,240], ['宫家垵路','宫垵',254,243] ] },
+        '8号线': { type: 'normal', edges: [ ['鹦鹉林','三连湖',233,249], ['三连湖','水洼',137,137], ['水洼','超强塔西',110,110], ['超强塔西','鱼市口',149,141], ['鱼市口','八里河',148,148], ['八里河','湖城南站',121,121], ['湖城南站','马场',139,116], ['马场','南瓜地',119,125], ['南瓜地','五一路',148,148], ['五一路','湖城东站',187,192] ] },
+        '9号线': { type: 'normal', edges: [ ['城市文化园','二道河',94,101], ['二道河','奥运村',203,189], ['奥运村','国展',317,314], ['国展','旷野路',217,190], ['旷野路','万湖火车站',190,208], ['万湖火车站','万湖大厦',233,206], ['万湖大厦','星河',236,236], ['星河','江雪路',142,144], ['江雪路','辛庄',194,194], ['辛庄','北舒口',203,228], ['北舒口','分界',260,260], ['分界','景园',344,344] ] },
+        '10号线 东段': { type: 'normal', edges: [ ['赤灵山','苏家庄',344,343], ['苏家庄','北哨塔',313,311], ['北哨塔','清风桥',316,320], ['清风桥','沈家湾',192,192], ['沈家湾','国展',227,227], ['国展','金铃寺',163,160], ['金铃寺','东新路',319,319] ] },
+        '10号线 西段': { type: 'normal', edges: [ ['南瓜地','望春街',274,313], ['望春街','礼山南',130,130], ['礼山南','水洼',153,118], ['水洼','珊瑚岩',163,195], ['珊瑚岩','朔望堂',301,290], ['朔望堂','星汉',193,193] ] },
+        '11号线': { type: 'normal', edges: [ ['中散','栗子坡',245,248], ['栗子坡','恒水东',195,195], ['恒水东','辛庄西',139,139], ['辛庄西','鸟居',183,184], ['鸟居','鹿岛',191,201], ['鹿岛','万湖大厦',367,315], ['万湖大厦','柔然北',203,241], ['柔然北','柔然',216,211], ['柔然','叶各庄',279,306], ['叶各庄','秦庄',238,238], ['秦庄','梓山',139,139], ['梓山','日暮里',136,136], ['日暮里','湖城东站',216,216], ['湖城东站','湖城大学',232,240], ['湖城大学','求知路',172,145], ['求知路','礼山南',244,280] ] },
+        '12号线': { type: 'normal', edges: [ ['张家店','芳甸北',202,203], ['芳甸北','动物园',223,236], ['动物园','左家庄',165,146], ['左家庄','胥家坟',296,309], ['胥家坟','新玻',212,209], ['新玻','陈庄南路',228,228], ['陈庄南路','陈庄火车站',229,250], ['陈庄火车站','陈庄北',350,314], ['陈庄北','北大地',330,330], ['北大地','水家湖',314,314], ['水家湖','玉海园',226,208], ['玉海园','筠鑫',307,307], ['筠鑫','桐合',194,194], ['桐合','春知',335,349] ] },
+        '13号线': { type: 'normal', edges: [ ['两棵树','鹦鹉林',172,160], ['鹦鹉林','张家店',216,251], ['张家店','芳甸',185,185], ['芳甸','星汉',251,237], ['星汉','西嘉湖',157,157], ['西嘉湖','紫墨',172,172], ['紫墨','夕阳',251,251], ['夕阳','何庄子',361,357], ['何庄子','南镇',360,349], ['南镇','北宫',313,313], ['北宫','南宫',250,250], ['南宫','新园',258,265], ['新园','花谷东',315,315], ['花谷东','花谷',275,275] ] },
+        '14号线': { type: 'normal', edges: [ ['陈庄火车站','晴雨阁',257,238], ['晴雨阁','星曜',235,236], ['星曜','临风街',194,194], ['临风街','四喜台',211,209], ['四喜台','冰道',185,188], ['冰道','沈家湾',312,313], ['沈家湾','上神树',174,174], ['上神树','鹿岛',323,323], ['鹿岛','江雪路',245,245], ['江雪路','雪野西',280,280], ['雪野西','雪野',229,229] ] },
+        '15号线': { type: 'loop', edges: [ ['美术馆','马场',179,206], ['马场','迎春园',217,217], ['迎春园','超强塔',158,158], ['超强塔','超强塔西',117,117], ['超强塔西','玲珑塔',158,158], ['玲珑塔','兰恩',136,166], ['兰恩','朔望堂',152,152], ['朔望堂','芳甸',237,237], ['芳甸','芳甸北',133,160], ['芳甸北','春水',197,170], ['春水','流火观',196,199], ['流火观','茜草地',174,175], ['茜草地','西村庄',159,159], ['西村庄','扶摇庵',214,214], ['扶摇庵','晴雨阁',183,183], ['晴雨阁','澙湖',156,156], ['澙湖','薛店',138,168], ['薛店','刹那寺',210,210], ['刹那寺','楸枰岭',202,202], ['楸枰岭','平安山北',149,149], ['平安山北','鸲鹆园',159,159], ['鸲鹆园','月砾湖',198,227], ['月砾湖','冰道',147,147], ['冰道','奥运村',148,148], ['奥运村','湖城音乐厅',212,184], ['湖城音乐厅','江蓠湾',208,219], ['江蓠湾','米团镇',101,101], ['米团镇','红三湖',107,107], ['红三湖','湖城冶炼厂',114,114], ['湖城冶炼厂','日暮里',137,137], ['日暮里','东南新城',188,187], ['东南新城','美术馆',160,160] ] },
+        '16号线': { type: 'normal', edges: [ ['珊瑚岩','兰恩',150,154], ['兰恩','蔡村南',225,221], ['蔡村南','碧落坪',179,179], ['碧落坪','琴溪台',138,138], ['琴溪台','龙凤街',253,253], ['龙凤街','何庄子',195,195], ['何庄子','茶亭',497,508], ['茶亭','新林',220,220], ['新林','琴川府',284,288], ['琴川府','梧桐林',268,268], ['梧桐林','广原路',220,220], ['广原路','龙潭山庄',282,282], ['龙潭山庄','莲花镇',244,244], ['莲花镇','文庙',286,286], ['文庙','莲韵寺',353,353] ] },
+        '16号线支线': { type: 'normal', edges: [ ['琴川府','凌河',389,343], ['凌河','星泉阁',368,373], ['星泉阁','芳村',341,341] ] },
+        '17号线': { type: 'normal', edges: [ ['湖头','纪堂',212,212], ['纪堂','恒水东',340,340], ['恒水东','北哨塔',385,367], ['北哨塔','琴潭',200,197], ['琴潭','仿微',180,183], ['仿微','图桥',357,357], ['图桥','舟季草堂',229,247], ['舟季草堂','北大地',304,286], ['北大地','外原东',400,399], ['外原东','外原西',576,576], ['外原西','西子大道',465,465], ['西子大道','板州学院',265,283], ['板州学院','板州',281,281] ] },
+        '19号线': { type: 'normal', edges: [ ['天和大道','茜草地',273,280], ['茜草地','胥家坟',271,274], ['胥家坟','沙湖',215,183], ['沙湖','新门迹',189,189], ['新门迹','黄家屯',210,212], ['黄家屯','紫墨',138,136], ['紫墨','琴溪台',166,181], ['琴溪台','芊绵山',323,307], ['芊绵山','煦旭屯',202,202], ['煦旭屯','鸿圣斋',178,178], ['鸿圣斋','果园',209,222], ['果园','丰成农场',239,230], ['丰成农场','健安村',221,225] ] },
+        '20号线': { type: 'normal', edges: [ ['新林','新林南路',305,305], ['新林南路','花谷新城',306,300], ['花谷新城','北宫',330,330], ['北宫','芊绵山南',305,300], ['芊绵山南','鸿圣斋',258,257], ['鸿圣斋','雯湖',203,203], ['雯湖','尹亭镇',180,180], ['尹亭镇','枫林里',336,340], ['枫林里','心海',180,150], ['心海','京兆桥',343,379], ['京兆桥','科技城南',293,312], ['科技城南','轩冕路',209,187] ] },
+        '21号线': { type: 'normal', edges: [ 
+            ['湖城游乐园','天和大道',150,150], ['天和大道','草厂',150,150], ['草厂','科学院',150,150], 
+            ['科学院','星曜',150,150], ['星曜','刹那寺',150,150], ['刹那寺','舟季草堂',150,150], 
+            ['舟季草堂','下街',150,150], ['下街','建设',150,150], ['建设','湖电路',150,150], 
+            ['湖电路','紫荆新村',150,150] 
+        ] },
+        '23号线': { type: 'normal', edges: [ ['贝岛峡','边阙',684,711], ['边阙','岘港',275,288], ['岘港','六川',458,444], ['六川','初界',305,305], ['初界','江雪路',339,377] ] },
+        '25号线': { type: 'normal', edges: [ ['京兆桥','科技城南',291,275], ['科技城南','陈头岗',842,843], ['陈头岗','岘港',443,443], ['岘港','北岸大道',675,674], ['北岸大道','横园',270,268], ['横园','亚运大道',359,361], ['亚运大道','上宫',340,365] ] },
+        '26号线': { type: 'normal', edges: [ ['兰恩','长房',335,335], ['长房','泰河',259,251], ['泰河','尹亭镇',147,162], ['尹亭镇','褚营',479,466] ] },
+        '村庄线': { type: 'normal', edges: [ ['北村庄','西村庄',434,407], ['西村庄','西远村庄',664,682] ] },
+        '千湖线': { type: 'normal', edges: [ ['爱心湖','侧湖',680,699], ['侧湖','东湖',751,732] ] },
+        '望山线': { type: 'normal', edges: [ ['首龙庄','传送门东',99,105], ['传送门东','望春街',93,93], ['望春街','迎春园',123,123], ['迎春园','八里河',127,127], ['八里河','科技北路',128,103], ['科技北路','科技城',106,106], ['科技城','科技城南',120,119], ['科技城南','桃林',144,145], ['桃林','飞花山',189,191] ] },
+        '果园线': { type: 'normal', edges: [ ['张家店','张家店南',154,154], ['张家店南','珊瑚岩',128,128], ['珊瑚岩','玲珑塔',116,116], ['玲珑塔','油田镇景区',182,177], ['油田镇景区','珀街',216,217], ['珀街','枫林里',173,173], ['枫林里','褚营北',237,244], ['褚营北','褚营',282,281], ['褚营','果园东',172,172], ['果园东','果园',203,203], ['果园','果园西',280,280] ] },
+        '观樱线': { type: 'normal', edges: [ ['春水','西山路',117,117], ['西山路','动物园',129,129], ['动物园','十字村',116,116], ['十字村','新门迹',151,151], ['新门迹','山口关',156,156] ] },
+        '雪江线': { type: 'normal', edges: [ ['北舒口','舒口火车站',175,175], ['舒口火车站','湖头',141,141], ['湖头','胜利桥',161,167], ['胜利桥','得胜路',237,237], ['得胜路','东风公园',219,219], ['东风公园','景县中央街',197,197], ['景县中央街','废村南',168,168], ['废村南','东界',217,217], ['东界','振羽',266,266], ['振羽','穆庄',351,351] ] },
+        '雪江线支线': { type: 'normal', edges: [ ['景县中央街','废村北',378,363], ['废村北','幻城',265,265] ] },
+        '伊予线': { type: 'normal', edges: [ ['果园','果园西',290,291], ['果园西','新园',450,440], ['新园','花谷东',317,319], ['花谷东','花谷',273,274], ['花谷','花谷西',214,213], ['花谷西','红豆山',242,242], ['红豆山','钦欣庄',294,294], ['钦欣庄','散发洲',223,210], ['散发洲','伊村',346,381], ['伊村','予祠',342,325], ['予祠','伊予',236,236] ] },
+        '机场线': { type: 'normal', edges: [ ['庆典园','黄紫大道',205,202], ['黄紫大道','湖城机场',1267,1184] ] }
+    };
+
+    // ==========================================
+    // === 下拉选择器数据预处理 ===
+    // ==========================================
+    let lineStationsMap = {};
+    let stationToLines = {};
+    const displayOrder = [
+        '1/传南线', '2号线', '3号线', '4号线', '5号线', '6号线',
+        '7/横州线', '8号线', '9号线', '10号线',
+        '11号线', '12号线', '13号线', '14号线', '15号线',
+        '16号线',
+        '17号线', '19号线', '20号线', '21号线', '23号线', '25号线', '26号线',
+        '村庄线', '千湖线', '望山线', '果园线', '观樱线', '雪江线', '伊予线', '机场线'
+    ];
+    const groupOverrides = {
+        '1/传南线': { lines: ['1号线', '传南线'], speedDisplay: '40-80' },
+        '7/横州线': { lines: ['7号线', '横州线'], speedDisplay: '80' },
+        '10号线': { lines: ['10号线 东段', '10号线 西段'], speedDisplay: '80', isSplit: true, splitLabels: ['东段', '西段'] },
+        '16号线': { lines: ['16号线', '16号线支线'], speedDisplay: '80', isSplit: true, splitLabels: ['主线', '支线'] },
+        '雪江线': { lines: ['雪江线', '雪江线支线'], speedDisplay: '80', isSplit: true, splitLabels: ['主线', '支线'] }
+    };
+    const dropdownGroups = {}; 
+
+    function prepareDropdownData() {
+        lineStationsMap = {};
+        const lineUpSumMap = {};
+        const lineDownSumMap = {};
+        const lineCountMap = {};
+        stationToLines = {};
+
+        for (const [lineName, info] of Object.entries(rawLineData)) {
+            let edges = info.edges || [];
+            let upSum = 0, downSum = 0;
+            let stations = [];
+
+            for (const e of edges) {
+                const [a, b, d1, d2] = e;
+                upSum += d1; downSum += d2;
+                if (!stations.includes(a)) stations.push(a);
+                if (!stations.includes(b)) stations.push(b);
+            }
+            let speed = 80;
+            if (fastLines.includes(lineName)) speed = 120;
+            if (highSpeedCityLines.includes(lineName)) speed = 120;
+
+            lineStationsMap[lineName] = stations;
+            lineUpSumMap[lineName] = upSum;
+            lineDownSumMap[lineName] = downSum;
+            lineCountMap[lineName] = stations.length;
+            for (const st of stations) {
+                if (!stationToLines[st]) stationToLines[st] = [];
+                if (!stationToLines[st].includes(lineName)) stationToLines[st].push(lineName);
+            }
+        }
+
+        for (const groupName of displayOrder) {
+            const info = groupOverrides[groupName];
+            let lines = info ? info.lines : [groupName];
+            let mergedStations = [], upSumTotal = 0, downSumTotal = 0, countTotal = 0;
+            for (const line of lines) {
+                if (lineStationsMap[line]) {
+                    mergedStations = mergedStations.concat(lineStationsMap[line]);
+                    upSumTotal += lineUpSumMap[line] || 0;
+                    downSumTotal += lineDownSumMap[line] || 0;
+                    countTotal += lineCountMap[line] || 0;
+                }
+            }
+            mergedStations = [...new Set(mergedStations)];
+            dropdownGroups[groupName] = {
+                lines: lines,
+                stations: mergedStations,
+                avgLen: (upSumTotal + downSumTotal) / 2,
+                count: mergedStations.length,
+                speedDisplay: info ? info.speedDisplay : '80',
+                isSplit: info ? info.isSplit || false : false,
+                splitLabels: info ? info.splitLabels || [] : []
+            };
+        }
+    }
+    prepareDropdownData();
+
+    let graph = {};
+    let edgeToLine = {};
+
+    function getColor(lineName) { let base = lineName.split('（')[0]; return lineColors[base] || '#333'; }
+    function getTextColor(hex) {
+        if (!hex) return '#000';
+        let c = hex.substring(1);
+        if (c.length === 3) { c = c.split('').map(s => s + s).join(''); }
+        let r = parseInt(c.substring(0, 2), 16);
+        let g = parseInt(c.substring(2, 4), 16);
+        let b = parseInt(c.substring(4, 6), 16);
+        let brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        return brightness > 160 ? '#002D72' : '#fff';
+    }
+
+    function addConnection(a, b, lineName, distAtoB, distBtoA) {
+        if (!graph[a]) graph[a] = {};
+        if (!graph[b]) graph[b] = {};
+        if (!graph[a][b]) graph[a][b] = [];
+        if (!graph[b][a]) graph[b][a] = [];
+        let speedFactor = fastLines.includes(lineName) ? 0.15 : 0.20;
+        graph[a][b].push({ distance: distAtoB, time: distAtoB * speedFactor, line: lineName });
+        graph[b][a].push({ distance: distBtoA, time: distBtoA * speedFactor, line: lineName });
+        const k1 = a + '-' + b, k2 = b + '-' + a;
+        if (!edgeToLine[k1]) edgeToLine[k1] = [];
+        if (!edgeToLine[k2]) edgeToLine[k2] = [];
+        edgeToLine[k1].push(lineName);
+        edgeToLine[k2].push(lineName);
+    }
+
+    function buildGraph() {
+        for (const [lineName, info] of Object.entries(rawLineData)) {
+            for (const e of (info.edges || [])) {
+                const [a,b,d1,d2] = e;
+                addConnection(a,b,lineName,d1,d2);
+            }
+            if (info.type === 'loop' && info.edges.length > 0) {
+                const f = info.edges[0][0], l = info.edges[info.edges.length-1][1];
+                if (!graph[f] || !graph[f][l]) addConnection(f,l,lineName,1,1);
+            }
+        }
+    }
+    buildGraph();
+
+    function getPhysicalGroup(line) {
+        if (line === '1号线' || line === '传南线') return 'A';
+        if (line === '7号线' || line === '横州线') return 'B';
+        if (line === '16号线' || line === '16号线支线') return 'C';
+        if (line === '雪江线' || line === '雪江线支线') return 'D';
+        return line;
+    }
+
+    // === 核心算法 ===
+    function dijkstraWeighted(start, end, mode = 'time') {
+        const TRANSFER_TIME_PENALTY = 40;
+        const TRANSFER_DIST_PENALTY = 500;
+        if (!graph[start] || !graph[end]) return null;
+        if (start === end) return { path: [start], dist: 0, time: 0, transfers: 0 };
+
+        const dist = {};
+        const prev = {};
+        const queue = [];
+        const startKey = start + '|null';
+        dist[startKey] = 0;
+        queue.push({ key: startKey });
+        let minCostToEnd = Infinity;
+        let bestEndKey = null;
+        const endTrim = end.trim();
+        const blockedNodes = new Set();
+
+        while (queue.length) {
+            queue.sort((a,b) => dist[a.key] - dist[b.key]);
+            const cur = queue.shift();
+            const curKey = cur.key;
+            const [curNode, curLine] = curKey.split('|');
+            const curCost = dist[curKey];
+            if (curCost >= minCostToEnd) continue;
+
+            if (curNode === endTrim) {
+                if (blockedNodes.has(endTrim)) continue;
+                blockedNodes.add(endTrim);
+                if (curCost < minCostToEnd) {
+                    minCostToEnd = curCost;
+                    bestEndKey = curKey;
+                }
+                continue;
+            }
+
+            for (let nextNode in graph[curNode]) {
+                let edgeList = graph[curNode][nextNode];
+                for (let edge of edgeList) {
+                    let edgeLine = edge.line;
+                    let edgeDist = edge.distance;
+                    let edgeTime = edge.time;
+
+                    let cost = 0;
+                    if (mode === 'time') cost = edgeTime;
+                    else if (mode === 'dist') cost = edgeDist;
+                    else cost = edgeDist;
+
+                    let curGroup = getPhysicalGroup(curLine);
+                    let edgeGroup = getPhysicalGroup(edgeLine);
+                    
+                    if (curLine !== 'null' && curLine !== edgeLine) {
+                        if (!(curGroup && curGroup === edgeGroup)) {
+                            if (mode === 'time') cost += TRANSFER_TIME_PENALTY;
+                            else if (mode === 'dist') cost += TRANSFER_DIST_PENALTY;
+                            else if (mode === 'transfers') cost += 100000;
+                        }
+                    }
+
+                    let nextKey = nextNode + '|' + edgeLine;
+                    let newCost = curCost + cost;
+                    if (dist[nextKey] === undefined || newCost < dist[nextKey]) {
+                        dist[nextKey] = newCost;
+                        prev[nextKey] = { from: curKey, node: nextNode, line: edgeLine };
+                        queue.push({ key: nextKey });
+                    }
+                }
+            }
+        }
+
+        if (!bestEndKey) return null;
+
+        let path = [];
+        let currKey = bestEndKey;
+        let physicalDist = 0, physicalTime = 0, transfers = 0;
+
+        while (currKey) {
+            let [node, line] = currKey.split('|');
+            path.unshift(node);
+            let prevState = prev[currKey];
+            if (prevState) {
+                let [prevNode, prevLine] = prevState.from.split('|');
+                let edgeCandidate = graph[prevNode][node].find(e => e.line === line);
+                if (edgeCandidate) {
+                    physicalDist += edgeCandidate.distance;
+                    physicalTime += edgeCandidate.time;
+                }
+                if (prevLine !== null && prevLine !== line) {
+                    let pGroup = getPhysicalGroup(prevLine);
+                    let cGroup = getPhysicalGroup(line);
+                    if (!(pGroup && pGroup === cGroup)) {
+                        transfers++;
+                    }
+                }
+            }
+            currKey = prevState ? prevState.from : null;
+        }
+        return { path, dist: physicalDist, time: physicalTime, transfers, prevMap: prev, bestEndKey };
+    }
+
+    // === 生成乘车指引（返回 { html, segments }） ===
+    function generateSegmentsHTML(path, prevMap, bestEndKey) {
+        if (!path || path.length === 0) return { html: '', segments: [] };
+
+        let selectedLines = [];
+        let currKey = bestEndKey;
+        while (currKey) {
+            let prevState = prevMap[currKey];
+            if (prevState) {
+                selectedLines.unshift(prevState.line);
+                currKey = prevState.from;
+            } else {
+                break;
+            }
+        }
+
+        let segments = [];
+        let curLine = null, startNode = path[0], startIdx = 0;
+        let firstNode = path[0], lastNode = path[path.length-1];
+
+        for (let i=0; i<path.length-1; i++) {
+            let nextLine = selectedLines[i];
+            if (!nextLine) continue;
+            if (!curLine) { curLine = nextLine; startNode = path[i]; startIdx = i; }
+            else if (curLine !== nextLine) {
+                let curGroup = getPhysicalGroup(curLine), nextGroup = getPhysicalGroup(nextLine);
+                let isDirect = false;
+                if (curGroup && curGroup === nextGroup) {
+                    if (curGroup === 'C' || curGroup === 'D') {
+                        if (curGroup === 'C') {
+                            let C_left = ['珊瑚岩','兰恩','蔡村南','碧落坪','琴溪台','龙凤街','何庄子','茶亭','新林','琴川府'];
+                            let C_right = ['梧桐林','广原路','龙潭山庄','莲花镇','文庙','莲韵寺'];
+                            let C2 = ['琴川府','凌河','星泉阁','芳村'];
+                            let startInC2 = C2.includes(firstNode), endInC2 = C2.includes(lastNode);
+                            let startInRight = C_right.includes(firstNode), endInRight = C_right.includes(lastNode);
+                            if ((startInC2 && endInRight) || (startInRight && endInC2)) isDirect = false;
+                            else isDirect = true;
+                        } else if (curGroup === 'D') {
+                            let D_left = ['北舒口','舒口火车站','湖头','胜利桥','得胜路','东风公园','景县中央街'];
+                            let D_right = ['废村南','东界','振羽','穆庄'];
+                            let D2 = ['景县中央街','废村北','幻城'];
+                            let startInD2 = D2.includes(firstNode), endInD2 = D2.includes(lastNode);
+                            let startInRight = D_right.includes(firstNode), endInRight = D_right.includes(lastNode);
+                            if ((startInD2 && endInRight) || (startInRight && endInD2)) isDirect = false;
+                            else isDirect = true;
+                        }
+                    } else {
+                        isDirect = true;
+                    }
+                }
+                if (isDirect) { curLine = nextLine; }
+                else {
+                    segments.push({ line: curLine, startNode, endNode: path[i], startIdx, endIdx: i });
+                    curLine = nextLine; startNode = path[i]; startIdx = i;
+                }
+            }
+        }
+        segments.push({ line: curLine, startNode, endNode: path[path.length-1], startIdx, endIdx: path.length-1 });
+
+        let stepsHtml = '';
+        let linesSet = new Set(segments.map(s => s.line));
+
+        for(let i=0; i<segments.length; i++) {
+            let seg = segments[i];
+            let startLine = seg.line;
+            let displayName = startLine;
+            let sGroup = getPhysicalGroup(startLine);
+            let ringDirection = getLoopDisplay(startLine, seg.startNode, seg.endNode);
+
+            if (sGroup) {
+                if (sGroup === 'A') {
+                    let A1 = ['小凤路','北村庄','九道弯','王哥广场','湖北','湖南','两棵树','南村庄','水井南','礼山','礼山南'];
+                    let A2 = ['九九大街','超强塔','鱼市口','菜园路','油田镇景区','南郊农场','长房','仙苑','桃源风景区'];
+                    let sA1 = A1.includes(seg.startNode), eA2 = A2.includes(seg.endNode), sA2 = A2.includes(seg.startNode), eA1 = A1.includes(seg.endNode);
+                    if ((sA1 && eA2) || (sA2 && eA1)) displayName = sA1 ? '1号线（传南线）' : '传南线（1号线）';
+                } else if (sGroup === 'B') {
+                    let B1 = ['春水','决斗古城','星辰路','两棵树','湖城站','湖城博物馆','黄紫大道','试验场','湖城冶炼厂','东新路','锦绣宫','飞鸟河','公主井','柔然','六川','展港'];
+                    let B2 = ['展港','隰洼','吕家埝','横州开发区','余家祠','横园','宫家垵路','宫垵'];
+                    let sB1 = B1.includes(seg.startNode), eB2 = B2.includes(seg.endNode), sB2 = B2.includes(seg.startNode), eB1 = B1.includes(seg.endNode);
+                    if ((sB1 && eB2) || (sB2 && eB1)) displayName = sB1 ? '7号线（横州线）' : '横州线（7号线）';
+                } else if (sGroup === 'C') {
+                    if (linesSet.has('16号线') && linesSet.has('16号线支线')) {
+                        if (startLine === '16号线') displayName = '16号线（主线）';
+                        else if (startLine === '16号线支线') displayName = '16号线（支线）';
+                    } else {
+                        displayName = '16号线';
+                    }
+                } else if (sGroup === 'D') {
+                    if (linesSet.has('雪江线') && linesSet.has('雪江线支线')) {
+                        if (startLine === '雪江线') displayName = '雪江线（主线）';
+                        else if (startLine === '雪江线支线') displayName = '雪江线（支线）';
+                    } else {
+                        displayName = '雪江线';
+                    }
+                }
+            }
+
+            let color = getColor(displayName), textColor = getTextColor(color);
+            let mainLine = displayName, subLine = '';
+            if (displayName.includes('（')) { let p = displayName.split('（'); mainLine = p[0].trim(); subLine = p[1].replace('）','').trim(); }
+            if (ringDirection) subLine = ringDirection;
+            else if (startLine === '10号线 东段') { mainLine = '10号线'; subLine = '东段'; }
+            else if (startLine === '10号线 西段') { mainLine = '10号线'; subLine = '西段'; }
+            
+            let lineHtml = subLine ? `<span class="line-group"><span class="line-badge" style="background-color:${color}; color:${textColor};">${mainLine}</span><span class="line-sub" style="color:${color};">${subLine}</span></span>` : `<span class="line-badge" style="background-color:${color}; color:${textColor};">${mainLine}</span>`;
+            let dir = '';
+            if (ringDirection) { dir = path[seg.startIdx + 1]; }
+            else {
+                dir = getTerminal(startLine, seg.startNode, seg.endNode);
+                if (dir === '终点站') { dir = seg.endNode; }
+            }
+            let prefix = i === 0 ? '乘坐' : '换乘';
+            stepsHtml += `<div class="step"><div class="step-line1"><span class="prefix">${prefix}</span> ${lineHtml} <span class="direction">开往 ${dir}</span></div><div class="step-line2"><span class="station-count">${seg.endIdx - seg.startIdx}站</span> <span class="segment-nodes">从 ${seg.startNode} 到 ${seg.endNode}</span></div></div>`;
+        }
+
+        return { html: stepsHtml, segments };
+    }
+
+    function getLoopDisplay(lineName, startNode, endNode) {
+        if (lineName !== '2号线' && lineName !== '15号线') return null;
+        let stations = lineName === '2号线' 
+            ? ['鹦鹉林','水井南','首龙庄','湖城东站','黄紫大道','七步桥东','善水门','和礼门','爱心湖','蓝莓园','小凤路东口','北村庄','九弯路','王哥广场西','中央公园','赵村','星辰路']
+            : ['美术馆','马场','迎春园','超强塔','超强塔西','玲珑塔','兰恩','朔望堂','芳甸','芳甸北','春水','流火观','茜草地','西村庄','扶摇庵','晴雨阁','澙湖','薛店','刹那寺','楸枰岭','平安山北','鸲鹆园','月砾湖','冰道','奥运村','湖城音乐厅','江蓠湾','米团镇','红三湖','湖城冶炼厂','日暮里','东南新城'];
+        let idxStart = stations.indexOf(startNode);
+        let idxEnd = stations.indexOf(endNode);
+        if (idxStart === -1 || idxEnd === -1) return '环线';
+        let len = stations.length;
+        let forwardSteps = (idxEnd - idxStart + len) % len;
+        let backwardSteps = len - forwardSteps;
+        if (lineName === '2号线') {
+            return forwardSteps > backwardSteps ? '内环' : '外环';
+        }
+        return forwardSteps < backwardSteps ? '内环' : '外环';
+    }
+
+    function getTerminal(line, startNode, endNode) {
+        let group = getPhysicalGroup(line);
+        if (!group || (group !== 'A' && group !== 'B' && group !== 'C' && group !== 'D')) {
+            return endNode;
+        }
+        if (group === 'A') { let A1 = ['小凤路','北村庄','九道弯','王哥广场','湖北','湖南','两棵树','南村庄','水井南','礼山','礼山南']; let A2 = ['九九大街','超强塔','鱼市口','菜园路','油田镇景区','南郊农场','长房','仙苑','桃源风景区']; if (A1.includes(startNode) && A2.includes(endNode)) return '桃源风景区'; if (A2.includes(startNode) && A1.includes(endNode)) return '小凤路'; if (A1.includes(startNode) && A1.includes(endNode)) return A1.indexOf(endNode) > A1.indexOf(startNode) ? '桃源风景区' : '小凤路'; if (A2.includes(startNode) && A2.includes(endNode)) return A2.indexOf(endNode) > A2.indexOf(startNode) ? '桃源风景区' : '小凤路'; }
+        if (group === 'B') { let B1 = ['春水','决斗古城','星辰路','两棵树','湖城站','湖城博物馆','黄紫大道','试验场','湖城冶炼厂','东新路','锦绣宫','飞鸟河','公主井','柔然','六川','展港']; let B2 = ['展港','隰洼','吕家埝','横州开发区','余家祠','横园','宫家垵路','宫垵']; if (B1.includes(startNode) && B2.includes(endNode)) return '宫垵'; if (B2.includes(startNode) && B1.includes(endNode)) return '春水'; if (B1.includes(startNode) && B1.includes(endNode)) return B1.indexOf(endNode) > B1.indexOf(startNode) ? '宫垵' : '春水'; if (B2.includes(startNode) && B2.includes(endNode)) return B2.indexOf(endNode) > B2.indexOf(startNode) ? '宫垵' : '春水'; }
+        if (group === 'C') { let C1 = ['珊瑚岩','兰恩','蔡村南','碧落坪','琴溪台','龙凤街','何庄子','茶亭','新林','琴川府','梧桐林','广原路','龙潭山庄','莲花镇','文庙','莲韵寺']; let C2 = ['琴川府','凌河','星泉阁','芳村']; if (C1.includes(startNode) && C1.includes(endNode)) return C1.indexOf(endNode) > C1.indexOf(startNode) ? '莲韵寺' : '珊瑚岩'; if (C2.includes(startNode) && C2.includes(endNode)) return C2.indexOf(endNode) > C2.indexOf(startNode) ? '芳村' : '珊瑚岩'; if (C2.includes(startNode) && C1.includes(endNode)) return '珊瑚岩'; if (C1.includes(startNode) && C2.includes(endNode)) return '芳村'; }
+        if (group === 'D') { let D1 = ['北舒口','舒口火车站','湖头','胜利桥','得胜路','东风公园','景县中央街','废村南','东界','振羽','穆庄']; let D2 = ['景县中央街','废村北','幻城']; if (D1.includes(startNode) && D1.includes(endNode)) return D1.indexOf(endNode) > D1.indexOf(startNode) ? '穆庄' : '北舒口'; if (D2.includes(startNode) && D2.includes(endNode)) return D2.indexOf(endNode) > D2.indexOf(startNode) ? '幻城' : '北舒口'; if (D2.includes(startNode) && D1.includes(endNode)) return '北舒口'; if (D1.includes(startNode) && D2.includes(endNode)) return '幻城'; }
+        return endNode;
+    }
+
+    function formatTotalTime(seconds) {
+        let totalSec = Math.round(seconds);
+        let mins = Math.floor(totalSec / 60), secs = totalSec % 60;
+        let hours = Math.floor(mins / 60);
+        mins = mins % 60;
+        let timeStr = '';
+        if (hours > 0) {
+            if (secs > 0) { timeStr = `${hours}时${mins}分${secs}秒`; }
+            else { timeStr = `${hours}时${mins}分`; }
+        } else {
+            if (mins > 0) {
+                timeStr = secs > 0 ? `${mins}分${secs}秒` : `${mins}分`;
+            } else {
+                timeStr = `${secs}秒`;
+            }
+        }
+        return timeStr;
+    }
+
+    function generateRouteHTMLFromPath(result, tagLabel, planIndex, segmentLabel) {
+        let { path, dist, time, transfers, prevMap, bestEndKey } = result;
+        if (!path || path.length === 0) return '';
+
+        let segData = generateSegmentsHTML(path, prevMap, bestEndKey);
+        let stepsHtml = segData.html;
+        let segments = segData.segments;
+        let exactTransfers = Math.max(0, segments.length - 1);
+        let displayTime = time + exactTransfers * 40; 
+        let timeStr = formatTotalTime(displayTime);
+        
+        let title = '';
+        let tagLabelFinal = tagLabel || '';
+        if (planIndex === 1) { title = '最优方案'; tagLabelFinal = ''; }
+        else if (planIndex === 2) { title = '方案二'; }
+        else { title = '方案三'; }
+
+        let cardTitleHtml = segmentLabel ? segmentLabel : `${title}`;
+
+        return `<div class="plan-card"><div class="plan-header"><span class="plan-title">${cardTitleHtml}</span>${tagLabelFinal ? `<span class="plan-tag">${tagLabelFinal}</span>` : ''}</div>
+            <div class="stats-row"><div class="stats-line"><span>路程：<span class="stat-value">${dist}</span> 米</span><span>用时：<span class="stat-value">${timeStr}</span></span></div><div class="stats-line"><span>总站数：<span class="stat-value">${path.length - 1}</span> 站</span><span>换乘：<span class="stat-value">${exactTransfers}</span> 次</span></div></div>
+            <div style="margin-top:10px;"><b>乘车指引：</b></div>
+            ${stepsHtml}
+            <div class="path-row"><b>途径:</b> ${path.join(' → ')}</div>
+        </div>`;
+    }
+
+    // ==========================================
+    // === 下拉选择器交互逻辑 ===
+    // ==========================================
+    let currentTargetId = null;
+    let currentSelectedGroup = null;
+    
+    function closeSelector() {
+        const menu = document.getElementById('dropdownMenu');
+        if (menu) menu.classList.remove('active');
+        currentTargetId = null;
+    }
+
+    function openSelector(targetInputId) {
+        const menu = document.getElementById('dropdownMenu');
+        if (menu && menu.classList.contains('active') && currentTargetId === targetInputId) {
+            closeSelector();
+            return;
+        }
+
+        currentTargetId = targetInputId;
+        const targetInput = document.getElementById(targetInputId);
+        if (!targetInput) return;
+
+        if (!menu) buildDropdownMenu();
+
+        const menuEl = document.getElementById('dropdownMenu');
+        const parentRow = targetInput.parentElement;
+        parentRow.style.position = 'relative';
+        parentRow.appendChild(menuEl);
+        menuEl.classList.add('active');
+        
+        currentSelectedGroup = null;
+        document.querySelectorAll('#lineList .line-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('infoLen').innerText = '长度: --';
+        document.getElementById('infoCount').innerText = '车站: --';
+        document.getElementById('infoSpeed').innerText = '最高时速: --';
+        const listEl = document.getElementById('stationList');
+        listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: #999; font-size: 14px;">请先点击左侧线路</div>';
+        listEl.className = 'station-list';
+        document.getElementById('stationSearch').value = '';
+    }
+
+    function buildDropdownMenu() {
+        const div = document.createElement('div');
+        div.id = 'dropdownMenu';
+        div.className = 'dropdown-menu';
+        div.innerHTML = `
+            <div class="line-list" id="lineList"></div>
+            <div class="station-panel">
+                <div class="search-box">
+                    <input type="text" id="stationSearch" placeholder="搜索全部车站..." oninput="filterStations()">
+                </div>
+                <div class="line-info" id="lineInfoPanel">
+                    <span id="infoLen">长度: --</span>
+                    <span id="infoCount">车站: --</span>
+                    <span id="infoSpeed">最高时速: --</span>
+                </div>
+                <div class="station-list" id="stationList"></div>
+            </div>
+        `;
+        document.body.appendChild(div);
+        
+        document.addEventListener('click', function(e) {
+            const menu = document.getElementById('dropdownMenu');
+            if (!menu || !menu.classList.contains('active')) return;
+            const isClickInside = menu.contains(e.target) || e.target.closest('.dropdown-trigger');
+            if (!isClickInside) closeSelector();
+        });
+        renderLineList();
+    }
+
+    function generateBadgeHTML(lineName) {
+        const color = getColor(lineName);
+        const textColor = getTextColor(color);
+        let displayText = lineName;
+        let isNum = false;
+        
+        if (/^[0-9]+号线$/.test(lineName)) {
+            displayText = lineName.replace('号线', '');
+            isNum = true;
+        } else if (lineName === '10号线 东段' || lineName === '10号线 西段') {
+            displayText = '10';
+            isNum = true;
+        } else {
+            displayText = lineName.replace('线', '');
+        }
+        const shapeClass = isNum ? 'circle' : 'oval';
+        return `<span class="badge-line ${shapeClass}" style="background-color:${color}; color:${textColor};">${displayText}</span>`;
+    }
+
+    function selectGroup(groupName, targetId) {
+        currentSelectedGroup = groupName;
+        document.querySelectorAll('#lineList .line-item').forEach(el => el.classList.remove('active'));
+        const activeItem = document.querySelector(`#lineList .line-item[data-group="${groupName}"]`);
+        if (activeItem) activeItem.classList.add('active');
+
+        const info = dropdownGroups[groupName];
+        document.getElementById('infoLen').innerText = `长度: ${Math.round(info.avgLen)} 米`;
+        document.getElementById('infoCount').innerText = `车站: ${info.count} 站`;
+        document.getElementById('infoSpeed').innerText = `最高时速: ${info.speedDisplay} km/h`;
+
+        renderStationList(info.stations || [], groupName);
+    }
+
+    function renderStationList(stations, groupName) {
+        const listEl = document.getElementById('stationList');
+        listEl.innerHTML = '';
+        const info = dropdownGroups[groupName];
+        const linesInGroupSet = new Set(info ? info.lines : [groupName]);
+        
+        if (info && info.isSplit) {
+            listEl.className = 'station-list-split';
+            const subLines = info.lines;
+            const labels = info.splitLabels;
+            
+            subLines.forEach((subLine, index) => {
+                const colDiv = document.createElement('div');
+                colDiv.className = 'split-column';
+                
+                const header = document.createElement('div');
+                header.className = 'split-header';
+                header.innerText = labels[index];
+                colDiv.appendChild(header);
+                
+                const subStations = lineStationsMap[subLine] || [];
+                subStations.forEach(st => {
+                    const item = document.createElement('div');
+                    item.className = 'station-item';
+                    item.innerText = st;
+                    
+                    const linesAtStation = stationToLines[st] || [];
+                    const transferLines = linesAtStation.filter(l => !linesInGroupSet.has(l));
+                    if (transferLines.length > 0) {
+                        transferLines.sort((a, b) => {
+                            const groupA = Object.keys(dropdownGroups).find(g => dropdownGroups[g].lines.includes(a));
+                            const groupB = Object.keys(dropdownGroups).find(g => dropdownGroups[g].lines.includes(b));
+                            const idxA = displayOrder.indexOf(groupA || a);
+                            const idxB = displayOrder.indexOf(groupB || b);
+                            return idxA - idxB;
+                        });
+                        const badgeContainer = document.createElement('span');
+                        badgeContainer.style.marginLeft = '4px';
+                        transferLines.forEach(line => {
+                            badgeContainer.innerHTML += generateBadgeHTML(line);
+                        });
+                        item.appendChild(badgeContainer);
+                    }
+                    item.onclick = function() {
+                        const input = document.getElementById(currentTargetId);
+                        if (input) input.value = st;
+                        closeSelector();
+                    };
+                    colDiv.appendChild(item);
+                });
+                listEl.appendChild(colDiv);
+            });
+            
+        } else {
+            listEl.className = 'station-list';
+            stations.forEach(st => {
+                const item = document.createElement('div');
+                item.className = 'station-item';
+                item.innerText = st;
+                
+                const linesAtStation = stationToLines[st] || [];
+                const transferLines = linesAtStation.filter(l => !linesInGroupSet.has(l));
+                if (transferLines.length > 0) {
+                    transferLines.sort((a, b) => {
+                        const groupA = Object.keys(dropdownGroups).find(g => dropdownGroups[g].lines.includes(a));
+                        const groupB = Object.keys(dropdownGroups).find(g => dropdownGroups[g].lines.includes(b));
+                        const idxA = displayOrder.indexOf(groupA || a);
+                        const idxB = displayOrder.indexOf(groupB || b);
+                        return idxA - idxB;
+                    });
+                    const badgeContainer = document.createElement('span');
+                    badgeContainer.style.marginLeft = '4px';
+                    transferLines.forEach(line => {
+                        badgeContainer.innerHTML += generateBadgeHTML(line);
+                    });
+                    item.appendChild(badgeContainer);
+                }
+
+                item.onclick = function() {
+                    const input = document.getElementById(currentTargetId);
+                    if (input) input.value = st;
+                    closeSelector();
+                };
+                listEl.appendChild(item);
+            });
+        }
+    }
+
+    function filterStations() {
+        const keyword = document.getElementById('stationSearch').value.trim().toLowerCase();
+        const listEl = document.getElementById('stationList');
+        let targetStations = [];
+
+        if (keyword) {
+            const allStations = new Set();
+            for (const g in dropdownGroups) {
+                const stations = dropdownGroups[g].stations || [];
+                stations.forEach(st => { if (st.toLowerCase().includes(keyword)) allStations.add(st); });
+            }
+            targetStations = Array.from(allStations);
+        } else {
+            if (currentSelectedGroup) {
+                const info = dropdownGroups[currentSelectedGroup];
+                if (info && info.stations) targetStations = info.stations;
+            } else {
+                listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: #999; font-size: 14px;">请先点击左侧线路</div>';
+                listEl.className = 'station-list';
+                return;
+            }
+        }
+
+        renderStationList(targetStations, currentSelectedGroup);
+    }
+
+    function renderLineList() {
+        const listEl = document.getElementById('lineList');
+        listEl.innerHTML = '';
+        for (const groupName of displayOrder) {
+            const info = dropdownGroups[groupName];
+            if (!info) continue;
+
+            const item = document.createElement('div');
+            item.className = 'line-item';
+            item.dataset.group = groupName;
+
+            let htmlContent = '';
+            if (groupName === '1/传南线') {
+                htmlContent = `<span class="line-badge" style="background:#dc143c; color:#fff;">1号线</span><span class="line-badge" style="background:#dc350e; color:#fff;">传南线</span>`;
+            } else if (groupName === '7/横州线') {
+                htmlContent = `<span class="line-badge" style="background:#66ccff; color:#002D72;">7号线</span><span class="line-badge" style="background:#66ccff; color:#002D72;">横州线</span>`;
+            } else if (groupName === '10号线') {
+                htmlContent = `<span class="line-badge" style="background:#0092bc; color:#fff;">10号线</span>`;
+            } else {
+                let line = groupName;
+                let color = getColor(line);
+                let textColor = getTextColor(color);
+                htmlContent = `<span class="line-badge" style="background:${color}; color:${textColor};">${line}</span>`;
+            }
+
+            item.innerHTML = htmlContent;
+            item.onclick = function() {
+                if (currentTargetId) selectGroup(groupName, currentTargetId);
+            };
+            listEl.appendChild(item);
+        }
+    }
+
+    // === 途经点逻辑 ===
+    let waypointCount = 0;
+    function addWaypoint() {
+        if (waypointCount >= 3) { alert("最多只能添加3个途经站"); return; }
+        waypointCount++;
+        const container = document.getElementById('waypointsContainer');
+        const newInput = document.createElement('div');
+        newInput.className = 'input-row';
+        newInput.innerHTML = `
+            <label style="font-size:12px;">途经${waypointCount}</label>
+            <input type="text" id="waypoint${waypointCount}" placeholder="请输入途经站">
+            <div class="dropdown-trigger" onclick="openSelector('waypoint${waypointCount}')">▼</div>
+            <button class="del-btn" onclick="removeWaypoint(this)">×</button>
+        `;
+        container.appendChild(newInput);
+    }
+    function removeWaypoint(btn) {
+        btn.parentElement.remove();
+        waypointCount--;
+        let children = document.getElementById('waypointsContainer').children;
+        for (let i=0; i<children.length; i++) {
+            let row = children[i];
+            let label = row.querySelector('label');
+            if (label) label.innerText = '途经' + (i+1);
+            let input = row.querySelector('input');
+            if (input) input.id = 'waypoint' + (i+1);
+        }
+    }
+
+    function clearAll() {
+        document.getElementById('station0').value = '';
+        document.getElementById('stationEnd').value = '';
+        document.getElementById('waypointsContainer').innerHTML = '';
+        waypointCount = 0;
+        document.getElementById('resultContainer').innerHTML = '';
+        document.getElementById('resultContainer').style.display = 'none';
+        document.getElementById('errorMsg').style.display = 'none';
+    }
+
+    function swapStations() {
+        const startInput = document.getElementById('station0');
+        const endInput = document.getElementById('stationEnd');
+        
+        let waypoints = [];
+        const waypointRows = document.getElementById('waypointsContainer').children;
+        for (let row of waypointRows) {
+            const input = row.querySelector('input');
+            if (input) waypoints.push(input.value.trim());
+        }
+        waypoints.reverse();
+
+        const oldStart = startInput.value.trim();
+        startInput.value = endInput.value.trim();
+        endInput.value = oldStart;
+
+        const container = document.getElementById('waypointsContainer');
+        container.innerHTML = '';
+        waypointCount = waypoints.length;
+        
+        for (let i=0; i<waypointCount; i++) {
+            const idx = i + 1;
+            const newInput = document.createElement('div');
+            newInput.className = 'input-row';
+            newInput.innerHTML = `
+                <label style="font-size:12px;">途经${idx}</label>
+                <input type="text" id="waypoint${idx}" placeholder="请输入途经站" value="${waypoints[i]}">
+                <div class="dropdown-trigger" onclick="openSelector('waypoint${idx}')">▼</div>
+                <button class="del-btn" onclick="removeWaypoint(this)">×</button>
+            `;
+            container.appendChild(newInput);
+        }
+        planRoute();
+    }
+
+    // ============================================================
+    //  ★★★ 核心规划函数（v1.10 修正版） ★★★
+    // ============================================================
+    function planRoute() {
+        const s = document.getElementById('station0').value.trim();
+        const e = document.getElementById('stationEnd').value.trim();
+        const res = document.getElementById('resultContainer');
+        const err = document.getElementById('errorMsg');
+        res.style.display = 'none'; err.style.display = 'none';
+
+        let waypoints = [];
+        for (let i=1; i<=waypointCount; i++) {
+            const w = document.getElementById('waypoint' + i);
+            if (w) waypoints.push(w.value.trim());
+        }
+        waypoints = waypoints.filter(w => w !== '');
+        
+        if (!s || !e) { err.innerText = "请输入起点和终点站。"; err.style.display = 'block'; return; }
+
+        let stations = [s, ...waypoints, e];
+
+        // === 有途经点：分段显示，换乘次数 = 各段内部换乘之和 ===
+        if (stations.length > 2) {
+            let totalDist = 0, totalPhysicalTime = 0, totalStations = 0;
+            let segmentPlans = [];
+            let fullPath = [];
+
+            for (let i=0; i<stations.length-1; i++) {
+                let segRes = dijkstraWeighted(stations[i], stations[i+1], 'time');
+                if (!segRes) {
+                    let debugStr = '';
+                    for (let j=0; j<stations.length-1; j++) {
+                        if (j > 0) debugStr += ' | ';
+                        debugStr += stations[j] + '到' + stations[j+1];
+                    }
+                    err.innerText = `未能找到完整路线。分段路线为：${debugStr} (其中 "${stations[i]}到${stations[i+1]}" 段无可用路径，可能是物理隔绝导致的)`;
+                    err.style.display = 'block';
+                    return;
+                }
+                segmentPlans.push(segRes);
+                totalDist += segRes.dist;
+                totalPhysicalTime += segRes.time;
+                totalStations += segRes.path.length - 1;
+                
+                if (i === 0) fullPath = [...segRes.path];
+                else fullPath.push(...segRes.path.slice(1));
+            }
+
+            // ★ 总换乘 = 各段内部换乘次数之和（途经点连接处不计入） ★
+            let totalTransfers = 0;
+            for (let i=0; i<segmentPlans.length; i++) {
+                let segRes = segmentPlans[i];
+                let segData = generateSegmentsHTML(segRes.path, segRes.prevMap, segRes.bestEndKey);
+                let internalTransfers = Math.max(0, segData.segments.length - 1);
+                totalTransfers += internalTransfers;
+            }
+
+            let displayTotalTime = totalPhysicalTime + totalTransfers * 40;
+            let timeStr = formatTotalTime(displayTotalTime);
+
+            // 分段显示乘车指引
+            let stepsHtml = '';
+            for (let i=0; i<segmentPlans.length; i++) {
+                let segRes = segmentPlans[i];
+                let segLabel = `<div style="font-weight: bold; color: #007bff; padding: 4px 0; border-bottom: 1px dashed #eee; margin-top:4px;">从 ${stations[i]} 到 ${stations[i+1]}</div>`;
+                stepsHtml += segLabel;
+                let segData = generateSegmentsHTML(segRes.path, segRes.prevMap, segRes.bestEndKey);
+                stepsHtml += segData.html;
+            }
+
+            let html = `<div class="plan-card"><div class="plan-header"><span class="plan-title">最优方案</span></div>`;
+            html += `<div class="stats-row"><div class="stats-line"><span>总路程：<span class="stat-value">${totalDist}</span> 米</span><span>总用时：<span class="stat-value">${timeStr}</span></span></div><div class="stats-line"><span>总站数：<span class="stat-value">${totalStations}</span> 站</span><span>总换乘：<span class="stat-value">${totalTransfers}</span> 次</span></div></div>`;
+            html += `<div style="margin-top:10px;"><b>乘车指引：</b></div>`;
+            html += stepsHtml;
+            html += `<div class="path-row"><b>途径:</b> ${fullPath.join(' → ')}</div>`;
+            html += `</div>`;
+            res.innerHTML = html;
+            res.style.display = 'flex';
+            return;
+        }
+
+        // === 无途经点：原有多方案展示 ===
+        const p1 = dijkstraWeighted(s, e, 'time');
+        if (!p1) { err.innerText = "未找到路线（可能遇到了 10号线东西段物理隔绝）。"; err.style.display = 'block'; return; }
+        const p2 = dijkstraWeighted(s, e, 'transfers');
+        const p3 = dijkstraWeighted(s, e, 'dist');
+        
+        const candidates = [];
+        const seenPaths = new Set();
+
+        function addCandidate(data, tag) {
+            if (!data) return false;
+            const pathStr = data.path.join(',');
+            if (seenPaths.has(pathStr)) return false;
+            seenPaths.add(pathStr);
+            candidates.push({ data, tag });
+            return true;
+        }
+        addCandidate(p1, '');
+        
+        if (p2 && p2.transfers <= p1.transfers) {
+            let tag = (p2.transfers < p1.transfers) ? '换乘最少' : '路程最短';
+            addCandidate(p2, tag);
+        }
+        
+        if (p3 && p3.dist < p1.dist && !seenPaths.has(p3.path.join(','))) {
+            let tag = '路程最短';
+            addCandidate(p3, tag);
+        }
+
+        if (candidates.length >= 2 && candidates[0].data.transfers > candidates[1].data.transfers && 
+            (candidates[1].data.dist - candidates[0].data.dist) < 1000) {
+            let temp = candidates[0];
+            candidates[0] = candidates[1];
+            candidates[1] = temp;
+            candidates[1].tag = '时间最短';
+            candidates[0].tag = '';
+        }
+
+        let html = '';
+        candidates.forEach((c, index) => {
+            html += generateRouteHTMLFromPath(c.data, c.tag, index + 1);
+        });
+        res.innerHTML = html;
+        res.style.display = 'flex';
+    }
+</script>
+</body>
+</html>
