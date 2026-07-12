@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>湖城地铁路线规划</title>
     <style>
+        /* ===== 全局样式 ===== */
         body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
         .container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
         h2 { text-align: center; color: #333; margin-bottom: 20px; font-size: 20px; }
@@ -21,7 +22,6 @@
         .del-btn { background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 4px; padding: 5px 10px; color: #721c24; font-weight: bold; cursor: pointer; transition: 0.2s;}
         .del-btn:hover { background: #f1b0b7; }
         
-        /* --- 下拉选择器核心样式 --- */
         .dropdown-trigger {
             background: #e9ecef;
             border: 1px solid #ddd;
@@ -66,20 +66,25 @@
         .line-info { padding: 8px 10px; background: #f8f9fa; font-size: 12px; color: #555; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
         .line-info span { display: inline-block; margin-right: 10px; }
         
-        /* --- 站点列表区域 --- */
         .station-list { flex: 1; overflow-y: auto; padding: 5px 0; }
         .station-item { padding: 6px 10px; cursor: pointer; font-size: 14px; transition: 0.2s; border-bottom: 1px solid #f9f9f9; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
         .station-item:hover { background: #e9ecef; }
         
-        /* --- 站点列表分栏 --- */
         .station-list-split { flex: 1; display: flex; flex-direction: row; overflow: hidden; }
         .split-column { flex: 1; overflow-y: auto; border-right: 1px solid #eee; }
         .split-column:last-child { border-right: none; }
         .split-header { font-size: 12px; font-weight: bold; padding: 6px 10px; background: #f1f3f5; position: sticky; top: 0; z-index: 1; }
-        .split-column .station-item { padding-left: 12px; border-bottom: none; }
+        .split-column .station-item { 
+            padding-left: 12px; 
+            border-bottom: none; 
+            display: flex; 
+            align-items: center; 
+            flex-wrap: nowrap; 
+            gap: 4px; 
+        }
         .split-column .station-item:hover { background: #e9ecef; }
         
-        /* 徽章样式 */
+        /* ===== 徽章通用样式 ===== */
         .badge-line {
             display: inline-flex;
             align-items: center;
@@ -89,6 +94,8 @@
             text-align: center;
             padding: 3px 4px;
             margin: 1px;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
         .badge-line.circle {
             border-radius: 50%;
@@ -102,20 +109,62 @@
             font-size: 11px;
             padding: 3px 12px;
         }
+        /* 分栏中的徽章缩小，但保持圆形/椭圆形 */
+        .station-list-split .badge-line {
+            font-size: 8px !important;
+            padding: 2px 5px !important;
+            min-width: auto !important;
+            min-height: auto !important;
+            margin: 0 1px;
+        }
         .station-list-split .badge-line.circle {
-            min-width: 15px;
-            min-height: 15px;
-            font-size: 9px;
-            padding: 2px 3px;
+            border-radius: 50% !important;
+            width: 16px;
+            height: 16px;
+            padding: 0 !important;
+            line-height: 16px;
         }
         .station-list-split .badge-line.oval {
-            min-height: 15px;
-            font-size: 9px;
-            padding: 2px 8px;
+            border-radius: 50% !important;
+            height: 16px;
+            padding: 0 8px !important;
+            line-height: 16px;
         }
         
-        button.primary { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; transition: 0.3s; margin-top: 10px;}
+        /* ===== 按钮组 ===== */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        button.primary {
+            flex: 1;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
         button.primary:hover { background-color: #0056b3; }
+        button.btn-clear {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            padding: 0 18px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+        button.btn-clear:hover { background-color: #c82333; }
 
         .result { margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; border-left: 5px solid #007bff; display: none; flex-direction: column; gap: 15px; }
         .result h3 { margin-top: 0; color: #007bff; font-size: 18px; }
@@ -145,7 +194,6 @@
         .error { color: #dc3545; margin-top: 15px; display: none; padding: 10px; background: #f8d7da; border-radius: 4px; }
         .path-row { margin-top: 15px; padding: 6px; background: #f8f9fa; border-radius: 4px; font-size: 13px; color: #495057; word-break: break-all; }
         
-        /* 版本号样式 */
         .app-version {
             text-align: center;
             margin-top: 20px;
@@ -162,17 +210,13 @@
     <h2>湖城地铁路线规划</h2>
 
     <div class="input-group">
-        <!-- 起点行 -->
         <div class="input-row">
             <label>起点站</label>
             <input type="text" id="station0" placeholder="小凤路">
             <div class="dropdown-trigger" onclick="openSelector('station0')">▼</div>
             <button class="swap-btn" onclick="swapStations()">⇄</button>
         </div>
-        
         <div id="waypointsContainer"></div>
-        
-        <!-- 终点行 -->
         <div class="input-row">
             <label>终点站</label>
             <input type="text" id="stationEnd" placeholder="礼山南">
@@ -181,20 +225,21 @@
         </div>
     </div>
     
-    <button class="primary" onclick="planRoute()">🚀 一键规划路线</button>
+    <div class="button-group">
+        <button class="primary" onclick="planRoute()">🚀 一键规划路线</button>
+        <button class="btn-clear" onclick="clearAll()">清除</button>
+    </div>
 
     <div id="errorMsg" class="error"></div>
     <div id="resultContainer" class="result"></div>
-    
-    <!-- 版本号 -->
-    <div class="app-version">版本 v1.0</div>
+    <div class="app-version">版本 v1.13</div>
 </div>
 
 <script>
     // ==========================================
-    // === 版本控制 (每次更新 +1) ===
+    // === 版本控制 ===
     // ==========================================
-    const APP_VERSION = '1.0';
+    const APP_VERSION = '1.13';
 
     // === 线路颜色映射表 ===
     const lineColors = {
@@ -511,7 +556,7 @@
         return { path, dist: physicalDist, time: physicalTime, transfers, prevMap: prev, bestEndKey };
     }
 
-    // === 生成乘车指引 ===
+    // === 生成乘车指引（返回 { html, segments }） ===
     function generateSegmentsHTML(path, prevMap, bestEndKey) {
         if (!path || path.length === 0) return { html: '', segments: [] };
 
@@ -677,6 +722,7 @@
         return timeStr;
     }
 
+    // ===== 生成方案卡片（通用） =====
     function generateRouteHTMLFromPath(result, tagLabel, planIndex, segmentLabel) {
         let { path, dist, time, transfers, prevMap, bestEndKey } = result;
         if (!path || path.length === 0) return '';
@@ -705,7 +751,7 @@
     }
 
     // ==========================================
-    // === 下拉选择器交互逻辑 ===
+    // === 下拉选择器交互逻辑（与之前相同） ===
     // ==========================================
     let currentTargetId = null;
     let currentSelectedGroup = null;
@@ -735,11 +781,15 @@
         parentRow.appendChild(menuEl);
         menuEl.classList.add('active');
         
-        const firstGroup = displayOrder[0];
-        selectGroup(firstGroup, targetInputId);
-        
+        currentSelectedGroup = null;
+        document.querySelectorAll('#lineList .line-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('infoLen').innerText = '长度: --';
+        document.getElementById('infoCount').innerText = '车站: --';
+        document.getElementById('infoSpeed').innerText = '最高时速: --';
+        const listEl = document.getElementById('stationList');
+        listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: #999; font-size: 14px;">请先点击左侧线路</div>';
+        listEl.className = 'station-list';
         document.getElementById('stationSearch').value = '';
-        filterStations();
     }
 
     function buildDropdownMenu() {
@@ -841,7 +891,7 @@
                             return idxA - idxB;
                         });
                         const badgeContainer = document.createElement('span');
-                        badgeContainer.style.marginLeft = '6px';
+                        badgeContainer.style.marginLeft = '4px';
                         transferLines.forEach(line => {
                             badgeContainer.innerHTML += generateBadgeHTML(line);
                         });
@@ -875,7 +925,7 @@
                         return idxA - idxB;
                     });
                     const badgeContainer = document.createElement('span');
-                    badgeContainer.style.marginLeft = '6px';
+                    badgeContainer.style.marginLeft = '4px';
                     transferLines.forEach(line => {
                         badgeContainer.innerHTML += generateBadgeHTML(line);
                     });
@@ -905,8 +955,14 @@
             }
             targetStations = Array.from(allStations);
         } else {
-            const info = dropdownGroups[currentSelectedGroup];
-            if (info && info.stations) targetStations = info.stations;
+            if (currentSelectedGroup) {
+                const info = dropdownGroups[currentSelectedGroup];
+                if (info && info.stations) targetStations = info.stations;
+            } else {
+                listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: #999; font-size: 14px;">请先点击左侧线路</div>';
+                listEl.className = 'station-list';
+                return;
+            }
         }
 
         renderStationList(targetStations, currentSelectedGroup);
@@ -944,9 +1000,10 @@
             listEl.appendChild(item);
         }
     }
-    // ==========================================
 
+    // ==========================================
     // === 途经点逻辑 ===
+    // ==========================================
     let waypointCount = 0;
     function addWaypoint() {
         if (waypointCount >= 3) { alert("最多只能添加3个途经站"); return; }
@@ -954,7 +1011,6 @@
         const container = document.getElementById('waypointsContainer');
         const newInput = document.createElement('div');
         newInput.className = 'input-row';
-        // 添加下拉按钮
         newInput.innerHTML = `
             <label style="font-size:12px;">途经${waypointCount}</label>
             <input type="text" id="waypoint${waypointCount}" placeholder="请输入途经站">
@@ -976,7 +1032,54 @@
         }
     }
 
-    // === 主入口逻辑 ===
+    function clearAll() {
+        document.getElementById('station0').value = '';
+        document.getElementById('stationEnd').value = '';
+        document.getElementById('waypointsContainer').innerHTML = '';
+        waypointCount = 0;
+        document.getElementById('resultContainer').innerHTML = '';
+        document.getElementById('resultContainer').style.display = 'none';
+        document.getElementById('errorMsg').style.display = 'none';
+    }
+
+    function swapStations() {
+        const startInput = document.getElementById('station0');
+        const endInput = document.getElementById('stationEnd');
+        
+        let waypoints = [];
+        const waypointRows = document.getElementById('waypointsContainer').children;
+        for (let row of waypointRows) {
+            const input = row.querySelector('input');
+            if (input) waypoints.push(input.value.trim());
+        }
+        waypoints.reverse();
+
+        const oldStart = startInput.value.trim();
+        startInput.value = endInput.value.trim();
+        endInput.value = oldStart;
+
+        const container = document.getElementById('waypointsContainer');
+        container.innerHTML = '';
+        waypointCount = waypoints.length;
+        
+        for (let i=0; i<waypointCount; i++) {
+            const idx = i + 1;
+            const newInput = document.createElement('div');
+            newInput.className = 'input-row';
+            newInput.innerHTML = `
+                <label style="font-size:12px;">途经${idx}</label>
+                <input type="text" id="waypoint${idx}" placeholder="请输入途经站" value="${waypoints[i]}">
+                <div class="dropdown-trigger" onclick="openSelector('waypoint${idx}')">▼</div>
+                <button class="del-btn" onclick="removeWaypoint(this)">×</button>
+            `;
+            container.appendChild(newInput);
+        }
+        planRoute();
+    }
+
+    // ============================================================
+    //  ★★★ 核心规划函数（v1.13 修复无途经点显示问题） ★★★
+    // ============================================================
     function planRoute() {
         const s = document.getElementById('station0').value.trim();
         const e = document.getElementById('stationEnd').value.trim();
@@ -995,6 +1098,7 @@
 
         let stations = [s, ...waypoints, e];
 
+        // === 有途经点：分段显示，换乘次数 = 各段内部换乘之和 ===
         if (stations.length > 2) {
             let totalDist = 0, totalPhysicalTime = 0, totalStations = 0;
             let segmentPlans = [];
@@ -1016,26 +1120,35 @@
                 totalDist += segRes.dist;
                 totalPhysicalTime += segRes.time;
                 totalStations += segRes.path.length - 1;
-                if (i === 0) fullPath = segRes.path;
+                
+                if (i === 0) fullPath = [...segRes.path];
                 else fullPath.push(...segRes.path.slice(1));
             }
 
             let totalTransfers = 0;
             for (let i=0; i<segmentPlans.length; i++) {
-                totalTransfers += segmentPlans[i].transfers;
+                let segRes = segmentPlans[i];
+                let segData = generateSegmentsHTML(segRes.path, segRes.prevMap, segRes.bestEndKey);
+                let internalTransfers = Math.max(0, segData.segments.length - 1);
+                totalTransfers += internalTransfers;
             }
 
             let displayTotalTime = totalPhysicalTime + totalTransfers * 40;
             let timeStr = formatTotalTime(displayTotalTime);
 
+            let stepsHtml = '';
+            for (let i=0; i<segmentPlans.length; i++) {
+                let segRes = segmentPlans[i];
+                let segLabel = `<div style="font-weight: bold; color: #007bff; padding: 4px 0; border-bottom: 1px dashed #eee; margin-top:4px;">从 ${stations[i]} 到 ${stations[i+1]}</div>`;
+                stepsHtml += segLabel;
+                let segData = generateSegmentsHTML(segRes.path, segRes.prevMap, segRes.bestEndKey);
+                stepsHtml += segData.html;
+            }
+
             let html = `<div class="plan-card"><div class="plan-header"><span class="plan-title">最优方案</span></div>`;
             html += `<div class="stats-row"><div class="stats-line"><span>总路程：<span class="stat-value">${totalDist}</span> 米</span><span>总用时：<span class="stat-value">${timeStr}</span></span></div><div class="stats-line"><span>总站数：<span class="stat-value">${totalStations}</span> 站</span><span>总换乘：<span class="stat-value">${totalTransfers}</span> 次</span></div></div>`;
             html += `<div style="margin-top:10px;"><b>乘车指引：</b></div>`;
-            for (let i=0; i<segmentPlans.length; i++) {
-                let segLabel = `<div style="font-weight: bold; color: #007bff; padding: 4px 0; border-bottom: 1px dashed #eee; margin-top:4px;">从 ${stations[i]} 到 ${stations[i+1]}</div>`;
-                html += segLabel;
-                html += generateSegmentsHTML(segmentPlans[i].path, segmentPlans[i].prevMap, segmentPlans[i].bestEndKey).html;
-            }
+            html += stepsHtml;
             html += `<div class="path-row"><b>途径:</b> ${fullPath.join(' → ')}</div>`;
             html += `</div>`;
             res.innerHTML = html;
@@ -1043,55 +1156,65 @@
             return;
         }
 
-        const p1 = dijkstraWeighted(s, e, 'time');
-        if (!p1) { err.innerText = "未找到路线（可能遇到了 10号线东西段物理隔绝）。"; err.style.display = 'block'; return; }
-        const p2 = dijkstraWeighted(s, e, 'transfers');
-        const p3 = dijkstraWeighted(s, e, 'dist');
-        
+        // ============================================================
+        // === 无途经点：使用三种模式（时间、换乘、路程）展示多方案 ===
+        // ============================================================
+        const p_time = dijkstraWeighted(s, e, 'time');
+        const p_transfer = dijkstraWeighted(s, e, 'transfers');
+        const p_dist = dijkstraWeighted(s, e, 'dist');
+
+        // 收集所有有效方案，去重
         const candidates = [];
-        const seenPaths = new Set();
-        function addCandidate(data, tag) {
-            if (!data) return false;
-            const pathStr = data.path.join(',');
-            if (seenPaths.has(pathStr)) return false;
-            seenPaths.add(pathStr);
-            candidates.push({ data, tag });
-            return true;
-        }
-        addCandidate(p1, '');
-        if (p2 && (p2.transfers < p1.transfers || p2.dist < p1.dist)) {
-            let tag = (p2.transfers < p1.transfers) ? '换乘最少' : '路程最短';
-            addCandidate(p2, tag);
-        }
-        if (p3 && p3.dist < p1.dist) {
-            let tag = '路程最短';
-            addCandidate(p3, tag);
+        const seen = new Set();
+        const all = [p_time, p_transfer, p_dist];
+        for (let data of all) {
+            if (!data) continue;
+            const key = data.path.join(',');
+            if (seen.has(key)) continue;
+            seen.add(key);
+            candidates.push(data);
         }
 
-        if (candidates.length >= 2 && candidates[0].data.transfers > candidates[1].data.transfers && 
-            (candidates[1].data.dist - candidates[0].data.dist) < 1000) {
-            let temp = candidates[0];
-            candidates[0] = candidates[1];
-            candidates[1] = temp;
-            candidates[1].tag = '时间最短';
-            candidates[0].tag = '';
+        if (candidates.length === 0) {
+            err.innerText = "未找到任何可行路线。";
+            err.style.display = 'block';
+            return;
         }
 
-        let html = '';
-        candidates.forEach((c, index) => {
-            html += generateRouteHTMLFromPath(c.data, c.tag, index + 1);
+        // 按换乘次数、时间、路程排序
+        candidates.sort((a, b) => {
+            if (a.transfers !== b.transfers) return a.transfers - b.transfers;
+            if (a.time !== b.time) return a.time - b.time;
+            return a.dist - b.dist;
         });
+
+        // 第一个作为最优方案（去掉标签）
+        if (candidates.length > 0) candidates[0].tag = '';
+
+        // 最多展示三个
+        const maxShow = Math.min(candidates.length, 3);
+        let html = '';
+        for (let i = 0; i < maxShow; i++) {
+            let data = candidates[i];
+            let planTitle = (i === 0) ? '最优方案' : `方案${i+1}`;
+            // 为第2、3个方案添加特征标签（可选）
+            let tag = '';
+            if (i === 1) tag = (data.transfers === candidates[0].transfers) ? '路程较短' : '换乘较少';
+            if (i === 2) tag = (data.dist === candidates[0].dist) ? '换乘较少' : '路程较短';
+            // 但如果标签为空，则根据实际特征补充
+            if (!tag) {
+                if (data.transfers < candidates[0].transfers) tag = '换乘最少';
+                else if (data.dist < candidates[0].dist) tag = '路程最短';
+                else if (data.time < candidates[0].time) tag = '时间最短';
+                else tag = '';
+            }
+            // 如果方案2与方案1具有相同特征，则不显示标签，避免重复
+            if (i > 0 && candidates[0].transfers === data.transfers && candidates[0].dist === data.dist && candidates[0].time === data.time) tag = '';
+            html += generateRouteHTMLFromPath(data, tag, i+1, planTitle);
+        }
+
         res.innerHTML = html;
         res.style.display = 'flex';
-    }
-
-    function swapStations() {
-        let start = document.getElementById('station0');
-        let end = document.getElementById('stationEnd');
-        let temp = start.value;
-        start.value = end.value;
-        end.value = temp;
-        planRoute(); 
     }
 </script>
 </body>
